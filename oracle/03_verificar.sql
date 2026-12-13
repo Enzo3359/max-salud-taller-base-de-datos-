@@ -1,3 +1,5 @@
+SET DEFINE OFF
+SET SQLBLANKLINES ON
 -- Ejecutar después de 02_objetos.sql, solo en un esquema de prueba.
 SET SERVEROUTPUT ON
 SELECT fn_calcular_multa(20000,3) AS multa_esperada_3000 FROM dual;
@@ -16,6 +18,9 @@ BEGIN
   SELECT COUNT(*) - operaciones INTO nuevas_operaciones FROM control_proceso_morosos;
   DBMS_OUTPUT.PUT_LINE('Filas de auditoria: ' || nuevas_filas || ' / esperado: 2');
   DBMS_OUTPUT.PUT_LINE('Operaciones: ' || nuevas_operaciones || ' / esperado: 1');
+  IF nuevas_filas <> 2 OR nuevas_operaciones <> 1 THEN
+    RAISE_APPLICATION_ERROR(-20006, 'Auditoria incorrecta');
+  END IF;
   ROLLBACK TO prueba_auditoria;
 EXCEPTION WHEN OTHERS THEN
   ROLLBACK TO prueba_auditoria;

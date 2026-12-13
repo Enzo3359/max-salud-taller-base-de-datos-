@@ -1,3 +1,5 @@
+SET DEFINE OFF
+SET SQLBLANKLINES ON
 CREATE SEQUENCE seq_errores_proceso  -- Genera automaticamente el numero correlativo (NRO_CORRELATIVO) para cada fila que se inserta en ERRORES_PROCESO, sin repetirse aunque el bloque se ejecute varias veces
 START WITH 1
 INCREMENT BY 1
@@ -5,7 +7,7 @@ NOCACHE
 NOCYCLE;
 
 
-SET SERVEROUTPUT ON;
+SET SERVEROUTPUT ON
 DECLARE
     CURSOR cur_pago_atencion IS /*CURSOR QUE RECORRA TODA LA TABLA "PAGO_ATENCION"*/
         SELECT
@@ -36,8 +38,8 @@ DECLARE
         
         TYPE r_moroso IS RECORD( /*ESTRUCTURA QUE AGRUPA LOS DATOS DE UN PACIENTE MOROSO YA CALCULADO*/
             pac_run             NUMBER(8,0),
-            monto_multa         NUMBER(6,0),
-            dias_morosidad      NUMBER(3,0),
+            monto_multa         NUMBER(14,0),
+            dias_morosidad      NUMBER(6,0),
             fecha_venc_pago     DATE,
             observacion       VARCHAR2(100)
         );
@@ -48,7 +50,7 @@ DECLARE
     v_moroso            r_moroso;
     v_pago_atencion     cur_pago_atencion%ROWTYPE; /*Variable tipo RECORD que almacena una fila completa devuelta por el cursor (todas las columnas del SELECT)*/
     v_historial         cur_historial_paciente%ROWTYPE;
-    ex_costo_invalido   EXCEPTION;  -- Excepcion definida por el usuario: se dispara cuando VALOR_A_PAGAR o MONTO_PAGADO vienen nulos o en 0 (dato invalido, no deberia pasar en un pago real)
+    ex_costo_invalido   EXCEPTION;  -- Validación de importes según el estado del pago
     v_msg_error         VARCHAR2(500);
     
 BEGIN
@@ -61,7 +63,8 @@ BEGIN
                 
                 /*EXCEPCION DE COSTO INVALIDO*/
                 IF (v_pago_atencion.VALOR_A_PAGAR IS NULL OR v_pago_atencion.VALOR_A_PAGAR <= 0 
-                OR v_pago_atencion.MONTO_PAGADO IS NULL OR v_pago_atencion.MONTO_PAGADO <= 0) THEN
+                OR (v_pago_atencion.fecha_pago IS NOT NULL AND NVL(v_pago_atencion.monto_pagado,0) <= 0)
+                OR (v_pago_atencion.fecha_pago IS NULL AND NVL(v_pago_atencion.monto_pagado,0) <> 0)) THEN
                     RAISE ex_costo_invalido;
                 END IF;
                 
@@ -75,7 +78,7 @@ BEGIN
                     v_moroso.monto_multa := TRUNC(v_pago_atencion.VALOR_A_PAGAR * (v_moroso.dias_morosidad * 0.05)); -- monto de la multa
                     v_moroso.observacion := 'Pago con atraso: paciente pagó fuera de plazo';
                 
-                ELSIF (v_pago_atencion.FECHA_PAGO IS NULL AND SYSDATE > v_pago_atencion.FECHA_VENCIMIENTO_PAGO) THEN
+                ELSIF (v_pago_atencion.FECHA_PAGO IS NULL AND TRUNC(SYSDATE) > TRUNC(v_pago_atencion.fecha_vencimiento_pago)) THEN
                     /*ESCENARIO B: el paciente aun no ha pagado y ya se paso la fecha de vencimiento*/
                     v_moroso.dias_morosidad := TRUNC(SYSDATE - v_pago_atencion.FECHA_VENCIMIENTO_PAGO); -- Dias de atraso = hoy menos fecha limite
                     v_moroso.monto_multa := TRUNC(v_pago_atencion.VALOR_A_PAGAR * (v_moroso.dias_morosidad * 0.05)); -- monto de la multa
@@ -84,7 +87,7 @@ BEGIN
                 END IF;
             
                 IF (v_pago_atencion.FECHA_PAGO IS NOT NULL AND v_pago_atencion.FECHA_PAGO > v_pago_atencion.FECHA_VENCIMIENTO_PAGO) 
-                    OR (v_pago_atencion.FECHA_PAGO IS NULL AND SYSDATE > v_pago_atencion.FECHA_VENCIMIENTO_PAGO) THEN -- Es moroso? se guarda en el VARRAY
+                    OR (v_pago_atencion.FECHA_PAGO IS NULL AND TRUNC(SYSDATE) > TRUNC(v_pago_atencion.fecha_vencimiento_pago)) THEN -- Es moroso? se guarda en el VARRAY
                     
                     v_morosos.EXTEND;
                     v_morosos(v_morosos.COUNT) := v_moroso;   
@@ -110,7 +113,7 @@ BEGIN
                     INSERT INTO errores_proceso (nro_correlativo, subprograma_error, descripcion_error)
                     VALUES(seq_errores_proceso.NEXTVAL, 'PROCESO_CALCULO_MOROSOS', 'Registro duplicado para el paciente de Rut: '|| v_pago_atencion.PAC_RUN || ', atencion: ' ||v_pago_atencion.ATENCION_ID);
                     
-                WHEN ex_costo_invalido THEN  -- Excepcion definida por el usuario: salta si VALOR_A_PAGAR o MONTO_PAGADO son nulos o <= 0
+                WHEN ex_costo_invalido THEN  -- Validación de importes según el estado del pago
                     INSERT INTO errores_proceso (nro_correlativo, subprograma_error, descripcion_error)
                     VALUES(seq_errores_proceso.NEXTVAL, 'PROCESO_CALCULO_MOROSOS', 'El paciente: ' || v_pago_atencion.PAC_RUN || ' de la atencion: ' ||v_pago_atencion.ATENCION_ID || ' su valor a pagar por la atencion es de: ' ||v_pago_atencion.VALOR_A_PAGAR);
                 

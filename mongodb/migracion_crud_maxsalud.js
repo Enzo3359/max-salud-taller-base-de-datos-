@@ -178,7 +178,7 @@ demo.atenciones.insertMany([
     medico:   { run: 10004, nombre: "Persona demo 16", especialidad: "Dermatologia" },
     paciente: { run: 10107, nombre: "Persona demo 12", sistema_salud: "Tramo B (Fonasa)" },
     pago: { fecha_venc_pago: ISODate("2025-03-16"), fecha_pago: ISODate("2025-03-20"),
-            valor_a_pagar: 18795, monto_pagado: 18795, dias_morosidad: 4, monto_multa: 3759,
+            valor_a_pagar: 4276, monto_pagado: 4276, dias_morosidad: 4, monto_multa: 855,
             estado_pago: "Pagado con atraso" } },
 
   { _id: 551, fecha_atencion: ISODate("2026-03-28"), hora_atencion: "13:30", costo: 15396,

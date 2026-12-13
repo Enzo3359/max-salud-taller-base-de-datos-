@@ -1,0 +1,12 @@
+Extracto de SQL*Plus 21.3 - Oracle XE - 13/12/2026
+SHA-256 del registro local completo: 88c260f9a8973e789eb993bfe37c6c8a8379f0c2a570332b3c2ee8472e2b5a9f
+
+Ejecutando 00_esquema_demo.sql
+Fin de fase
+Ejecutando 02_objetos.sql
+Fin de fase
+Ejecutando 03_verificar.sql
+Filas de auditoria: 2 / esperado: 2
+Operaciones: 1 / esperado: 1
+Fin de fase
+OK: 59 atrasos, 522220 en multas, 6 pagos invalidos

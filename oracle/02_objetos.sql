@@ -1,3 +1,5 @@
+SET DEFINE OFF
+SET SQLBLANKLINES ON
 /* ============================================================
    CLINICA MAXSALUD - EVALUACION PARCIAL N2 (BDY1103)
    Implementacion de procedimientos, funciones, packages y triggers
@@ -9,7 +11,7 @@
     PAGO_MOROSO, ERRORES_PROCESO, etc.)
    ============================================================ */
 
-SET SERVEROUTPUT ON;
+SET SERVEROUTPUT ON
 
 
 -- ============================================================
@@ -120,8 +122,8 @@ IS
 
     TYPE r_moroso IS RECORD(
         pac_run         NUMBER(8,0),
-        monto_multa     NUMBER(6,0),
-        dias_morosidad  NUMBER(3,0),
+        monto_multa     NUMBER(14,0),
+        dias_morosidad  NUMBER(6,0),
         fecha_venc_pago DATE,
         observacion     VARCHAR2(100)
     );
@@ -143,7 +145,8 @@ BEGIN
 
             BEGIN
                 IF (v_pago_atencion.valor_a_pagar IS NULL OR v_pago_atencion.valor_a_pagar <= 0
-                OR v_pago_atencion.monto_pagado IS NULL OR v_pago_atencion.monto_pagado <= 0) THEN
+                OR (v_pago_atencion.fecha_pago IS NOT NULL AND NVL(v_pago_atencion.monto_pagado,0) <= 0)
+                OR (v_pago_atencion.fecha_pago IS NULL AND NVL(v_pago_atencion.monto_pagado,0) <> 0)) THEN
                     RAISE ex_costo_invalido;
                 END IF;
 
@@ -155,14 +158,14 @@ BEGIN
                     v_moroso.monto_multa := fn_calcular_multa(v_pago_atencion.valor_a_pagar, v_moroso.dias_morosidad);
                     v_moroso.observacion := 'Pago con atraso: paciente pago fuera de plazo';
 
-                ELSIF (v_pago_atencion.fecha_pago IS NULL AND SYSDATE > v_pago_atencion.fecha_vencimiento_pago) THEN
+                ELSIF (v_pago_atencion.fecha_pago IS NULL AND TRUNC(SYSDATE) > TRUNC(v_pago_atencion.fecha_vencimiento_pago)) THEN
                     v_moroso.dias_morosidad := TRUNC(SYSDATE - v_pago_atencion.fecha_vencimiento_pago);
                     v_moroso.monto_multa := fn_calcular_multa(v_pago_atencion.valor_a_pagar, v_moroso.dias_morosidad);
                     v_moroso.observacion := 'Pago pendiente: paciente no ha pagado teniendo su plazo vencido';
                 END IF;
 
                 IF (v_pago_atencion.fecha_pago IS NOT NULL AND v_pago_atencion.fecha_pago > v_pago_atencion.fecha_vencimiento_pago)
-                    OR (v_pago_atencion.fecha_pago IS NULL AND SYSDATE > v_pago_atencion.fecha_vencimiento_pago) THEN
+                    OR (v_pago_atencion.fecha_pago IS NULL AND TRUNC(SYSDATE) > TRUNC(v_pago_atencion.fecha_vencimiento_pago)) THEN
 
                     v_morosos.EXTEND;
                     v_morosos(v_morosos.COUNT) := v_moroso;
@@ -224,7 +227,7 @@ END proc_calcular_morosos_rango;
 CREATE OR REPLACE PROCEDURE proc_calcular_morosos
 IS
 BEGIN
-    proc_calcular_morosos_rango(DATE '1900-01-01', SYSDATE);
+    proc_calcular_morosos_rango(DATE '1900-01-01', DATE '9999-12-31');
 END proc_calcular_morosos;
 /
 
@@ -331,8 +334,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_gestion_morosos IS
 
         TYPE r_moroso IS RECORD(
             pac_run         NUMBER(8,0),
-            monto_multa     NUMBER(6,0),
-            dias_morosidad  NUMBER(3,0),
+            monto_multa     NUMBER(14,0),
+            dias_morosidad  NUMBER(6,0),
             fecha_venc_pago DATE,
             observacion     VARCHAR2(100)
         );
@@ -353,7 +356,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_gestion_morosos IS
 
                 BEGIN
                     IF (v_pago_atencion.valor_a_pagar IS NULL OR v_pago_atencion.valor_a_pagar <= 0
-                    OR v_pago_atencion.monto_pagado IS NULL OR v_pago_atencion.monto_pagado <= 0) THEN
+                    OR (v_pago_atencion.fecha_pago IS NOT NULL AND NVL(v_pago_atencion.monto_pagado,0) <= 0)
+                OR (v_pago_atencion.fecha_pago IS NULL AND NVL(v_pago_atencion.monto_pagado,0) <> 0)) THEN
                         RAISE ex_costo_invalido;
                     END IF;
 
@@ -365,14 +369,14 @@ CREATE OR REPLACE PACKAGE BODY pkg_gestion_morosos IS
                         v_moroso.monto_multa := fn_calcular_multa(v_pago_atencion.valor_a_pagar, v_moroso.dias_morosidad);
                         v_moroso.observacion := 'Pago con atraso: paciente pago fuera de plazo';
 
-                    ELSIF (v_pago_atencion.fecha_pago IS NULL AND SYSDATE > v_pago_atencion.fecha_vencimiento_pago) THEN
+                    ELSIF (v_pago_atencion.fecha_pago IS NULL AND TRUNC(SYSDATE) > TRUNC(v_pago_atencion.fecha_vencimiento_pago)) THEN
                         v_moroso.dias_morosidad := TRUNC(SYSDATE - v_pago_atencion.fecha_vencimiento_pago);
                         v_moroso.monto_multa := fn_calcular_multa(v_pago_atencion.valor_a_pagar, v_moroso.dias_morosidad);
                         v_moroso.observacion := 'Pago pendiente: paciente no ha pagado teniendo su plazo vencido';
                     END IF;
 
                     IF (v_pago_atencion.fecha_pago IS NOT NULL AND v_pago_atencion.fecha_pago > v_pago_atencion.fecha_vencimiento_pago)
-                        OR (v_pago_atencion.fecha_pago IS NULL AND SYSDATE > v_pago_atencion.fecha_vencimiento_pago) THEN
+                        OR (v_pago_atencion.fecha_pago IS NULL AND TRUNC(SYSDATE) > TRUNC(v_pago_atencion.fecha_vencimiento_pago)) THEN
 
                         v_morosos.EXTEND;
                         v_morosos(v_morosos.COUNT) := v_moroso;
@@ -424,7 +428,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_gestion_morosos IS
 
     PROCEDURE proc_calcular_morosos IS
     BEGIN
-        proc_calcular_morosos_rango(DATE '1900-01-01', SYSDATE);
+        proc_calcular_morosos_rango(DATE '1900-01-01', DATE '9999-12-31');
     END proc_calcular_morosos;
 
 END pkg_gestion_morosos;
@@ -472,7 +476,7 @@ CREATE TABLE auditoria_pago_atencion (
     ate_id              NUMBER(3) NOT NULL,
     fecha_pago_anterior DATE,
     fecha_pago_nueva    DATE,
-    usuario_bd          VARCHAR2(30) NOT NULL,
+    usuario_bd          VARCHAR2(128) NOT NULL,
     fecha_cambio        DATE NOT NULL
 );
 ALTER TABLE auditoria_pago_atencion ADD CONSTRAINT pk_auditoria_pago_atencion PRIMARY KEY (nro_auditoria);
@@ -487,7 +491,7 @@ NOCYCLE;
 CREATE TABLE control_proceso_morosos (
     nro_ejecucion   NUMBER NOT NULL,
     fecha_ejecucion DATE NOT NULL,
-    usuario_bd      VARCHAR2(30) NOT NULL
+    usuario_bd      VARCHAR2(128) NOT NULL
 );
 ALTER TABLE control_proceso_morosos ADD CONSTRAINT pk_control_proceso_morosos PRIMARY KEY (nro_ejecucion);
 
@@ -554,7 +558,7 @@ END trg_control_proceso_morosos;
 -- que afecta VARIAS filas (ajustar los ate_id a los de tu entorno)
 -- ============================================================
 
--- UPDATE pago_atencion SET fecha_pago = SYSDATE WHERE ate_id IN (1, 2, 3);
+-- UPDATE pago_atencion SET fecha_pago = SYSDATE WHERE ate_id IN (100, 101, 102);
 
 -- Trigger de FILA: deberia haber 1 fila nueva por cada ate_id modificado
 -- SELECT * FROM auditoria_pago_atencion;

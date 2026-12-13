@@ -3,6 +3,8 @@
 
 ¿Qué pagos están atrasados, qué multa corresponde y cómo se puede rastrear un cambio de fecha? El proyecto aborda estas preguntas en Oracle y explora cómo consultar la misma información con un modelo documental.
 
+**Oracle XE** · 59 atrasos válidos, 6 importes inválidos y 522.220 en multas. [Resultados y límites](AUDITORIA.md) · [Registro resumido](pruebas/evidencia-oracle.txt)
+
 ## Recorrido de dos minutos
 | Pregunta | Informe | Código |
 |---|---|---|
@@ -20,7 +22,7 @@ Usa exclusivamente entornos desechables y vacíos. Los scripts crean objetos y m
 - Para estudiar cursores y colecciones, ejecuta `oracle/01_bloque.sql`.
 - Para probar funciones y auditoría, ejecuta `oracle/02_objetos.sql` y después [las comprobaciones](oracle/03_verificar.sql).
 
-Las dos rutas crean `seq_errores_proceso`. Para comparar ambas, prepara un esquema nuevo para cada una. Algunos vencimientos dependen de la fecha de ejecución.
+Las dos rutas crean `seq_errores_proceso`. Para comparar ambas, prepara un esquema nuevo para cada una. Las fechas de la muestra se fijaron con 2026 como año de referencia. Consulta la [auditoría y las pruebas](AUDITORIA.md).
 
 **MongoDB** — Con una instancia local de prueba en ejecución, abre una terminal en la raíz de este proyecto y ejecuta:
 
