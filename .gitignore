@@ -1,0 +1,8 @@
+*.env
+*.docx
+*.pptx
+*.zip
+*.log
+*.png
+*.pdf
+crea_usuario.sql
